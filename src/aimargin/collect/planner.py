@@ -51,22 +51,38 @@ def _search_tool_version(config: Config, provider: str, variant: str) -> str:
     return str(entry.get("version", "web_search"))
 
 
-def _models_for_stage(config: Config, stage: str) -> list[dict[str, Any]]:
+def _optional_model_enabled(config: Config, model: dict[str, Any]) -> bool:
+    """An optional model is planned only while its arm is enabled in experiment.optional_arms."""
     arms = config.experiment.get("optional_arms", {})
-    include_consumer = bool(arms.get("consumer_proxy", {}).get("enabled"))
+    if model.get("role") == "consumer_proxy":
+        return bool(arms.get("consumer_proxy", {}).get("enabled"))
+    if model.get("arm"):
+        return bool(arms.get(model["arm"], {}).get("enabled"))
+    return False
+
+
+def _models_for_stage(config: Config, stage: str, only: list[str] | tuple[str, ...] | None = None
+                      ) -> list[dict[str, Any]]:
+    """Models planned for a stage. ``only`` selects model ids explicitly, optional ones included."""
+    wanted = set(only or [])
     rows = config.model_list(include_optional=True)
     out = []
     for i in range(len(rows)):
         if stage not in (rows[i].get("stages") or []):
             continue
-        if rows[i].get("optional") and not (include_consumer and rows[i].get("role") == "consumer_proxy"):
+        if len(wanted) > 0:
+            if rows[i]["id"] in wanted:
+                out.append(rows[i])
+            continue
+        if rows[i].get("optional") and not _optional_model_enabled(config, rows[i]):
             continue
         out.append(rows[i])
     return out
 
 
-def plan_stage(config: Config, stage: str, pilot: int | None = None) -> list[CallSpec]:
-    """All calls for one stage (``pilot`` caps repetitions per cell)."""
+def plan_stage(config: Config, stage: str, pilot: int | None = None,
+               models: list[str] | tuple[str, ...] | None = None) -> list[CallSpec]:
+    """All calls for one stage (``pilot`` caps repetitions per cell; ``models`` restricts the roster)."""
     stage_cfg = config.experiment["stages"][stage]
     prompts = stage_cfg["prompts"]
     reps = int(stage_cfg["reps"])
@@ -74,7 +90,7 @@ def plan_stage(config: Config, stage: str, pilot: int | None = None) -> list[Cal
     pver = prompt_version(config)
     ever = experiment_version(config)
     api_version = config.provider("anthropic").get("api_version")
-    models = _models_for_stage(config, stage)
+    models = _models_for_stage(config, stage, models)
 
     arms: list[dict[str, Any]] = [{"arm": "main", "language": "en", "reps": reps, "variant": "default",
                                    "providers": None, "prompts": prompts}]

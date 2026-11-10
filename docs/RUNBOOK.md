@@ -14,7 +14,8 @@ cp .env.example .env
 ```
 
 In `.env`, set:
-- `AIM_OPENAI_API_KEY` and `AIM_ANTHROPIC_API_KEY` (the `AIM_` prefix avoids clashes with other tools);
+- `AIM_OPENAI_API_KEY` and `AIM_ANTHROPIC_API_KEY` (the `AIM_` prefix avoids clashes with other tools), plus
+  `AIM_DEEPSEEK_API_KEY`, `AIM_KIMI_API_KEY` and, for the optional Doubao arm, `AIM_ARK_API_KEY`;
 - `WRDS_USERNAME`, plus `WRDS_PASSWORD` if you want `aim verify` to write `~/.pgpass` for you.
 
 Load the file into your shell with `set -a; source .env; set +a`.
@@ -231,3 +232,34 @@ Measured token usage already includes tool context, so it receives no additional
 context-token allowance. Billed counts can differ from attempts and visible
 query rows. When usage is unavailable, the stored cost reflects the known
 components only. The dry-run figure is an estimate, not a billing cap.
+
+## Optional Doubao pilot
+
+ByteDance Doubao `doubao-seed-2-1-turbo-260628` on Volcengine Ark (火山方舟) is an optional arm
+(`optional_arms.doubao`), off by default, so the default roster and call IDs are unchanged. It follows
+the DeepSeek and Kimi pattern: Chat Completions in A/B (`max_completion_tokens: 8192`, Ark's limit on
+answer plus chain of thought) and Ark's server-side Responses web search in C. The model's default
+deep-thinking setting is not overridden.
+
+Setup, once:
+
+1. In the Ark console (https://console.volcengine.com/ark), complete real-name verification, enable the
+   model under 开通管理, and enable 联网搜索 (web search) for Stage C.
+2. Create an API key under API Key 管理 and add `AIM_ARK_API_KEY=...` to `.env`.
+3. Check the price on the Ark pricing page. `config/models.yaml` carries an estimate
+   (`price_verified: false`).
+
+`--model` selects models explicitly, including optional ones, so a single-model pilot needs no
+config change. Plan and collect must use the same filter:
+
+```bash
+aim plan --stage A --pilot 2 --model doubao-seed-2-1-turbo-260628 --dry-run
+aim collect --stage A --pilot 2 --model doubao-seed-2-1-turbo-260628
+```
+
+Repeat for B and C. Set `optional_arms.doubao.enabled: true` to include Doubao in full-stage plans
+(A +120 calls, B +60, C +120). Ark has no compatible Batch API, so plans that include Doubao cannot
+use `--batch`. In C, the search count comes from Ark's `usage.tool_usage.web_search`. Queries come
+from `web_search_call` items. Source URLs arrive only as `url_citation` annotations on the answer
+text, so search events record them as unavailable. `aim analyze --cohort expanded` includes Doubao;
+the baseline does not.

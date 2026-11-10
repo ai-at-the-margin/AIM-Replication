@@ -95,11 +95,16 @@ def _check_batch(specs) -> None:
         raise click.ClickException(str(exc)) from exc
 
 
-def _plan_collection(ctx: Context, stage: str, pilot: int | None):
+def _plan_collection(ctx: Context, stage: str, pilot: int | None, models: tuple[str, ...] = ()):
     from .collect.planner import plan_stage
 
+    for i in range(len(models)):
+        try:
+            ctx.config.model(models[i])
+        except KeyError:
+            raise click.ClickException(f"unknown model id {models[i]!r} (see config/models.yaml)") from None
     try:
-        return plan_stage(ctx.config, stage, pilot)
+        return plan_stage(ctx.config, stage, pilot, list(models) or None)
     except ValueError as exc:
         raise click.ClickException(str(exc)) from exc
 
@@ -114,13 +119,15 @@ def _dryrun_marker(ctx: Context, stage: str, pilot: int | None):
 @click.option("--dry-run", is_flag=True, help="Show planned calls and estimated cost; required before collecting.")
 @click.option("--pilot", type=int, default=None, help="Only the first N repetitions per cell.")
 @click.option("--batch", is_flag=True, help="Price Stages A/B at the Batch API discount.")
+@click.option("--model", "models", multiple=True,
+              help="Plan only these model ids (repeatable), optional models included. Collect with the same filter.")
 @click.pass_obj
-def plan(obj: dict, stage: str, dry_run: bool, pilot: int | None, batch: bool) -> None:
+def plan(obj: dict, stage: str, dry_run: bool, pilot: int | None, batch: bool, models: tuple[str, ...]) -> None:
     """Expand the design into calls and estimate the cost."""
     from .collect.cost import estimate_plan, summarise_estimate
 
     ctx = _ctx(obj)
-    specs = _plan_collection(ctx, stage, pilot)
+    specs = _plan_collection(ctx, stage, pilot, models)
     if batch:
         _check_batch(specs)
     calls = ctx.store.query("SELECT * FROM calls")
@@ -150,21 +157,27 @@ def plan(obj: dict, stage: str, dry_run: bool, pilot: int | None, batch: bool) -
 @click.option("--resume", is_flag=True, help="Also retry calls that previously failed with transport errors.")
 @click.option("--skip-verify", is_flag=True)
 @click.option("--yes", is_flag=True, help="Do not ask for confirmation.")
+@click.option("--model", "models", multiple=True, help="Only these model ids (repeatable); must match the dry run.")
 @click.pass_obj
-def collect(obj: dict, stage: str, pilot: int | None, batch: bool, resume: bool, skip_verify: bool, yes: bool) -> None:
+def collect(obj: dict, stage: str, pilot: int | None, batch: bool, resume: bool, skip_verify: bool, yes: bool,
+            models: tuple[str, ...]) -> None:
     """Send the planned calls (idempotent; resumable)."""
     from .collect import batch as batch_mod
     from .collect.runner import Runner, summarise_calls
 
     ctx = _ctx(obj)
-    specs = _plan_collection(ctx, stage, pilot)
+    specs = _plan_collection(ctx, stage, pilot, models)
     ids = []
     for i in range(len(specs)):
         ids.append(specs[i].call_id)
     marker = read_json(_dryrun_marker(ctx, stage, pilot), default=None)
     if not ctx.demo and (marker is None or marker.get("plan_hash") != stable_hash(ids)):
-        raise click.ClickException(f"run `aim plan --stage {stage}{' --pilot ' + str(pilot) if pilot else ''} "
-                                   "--dry-run` first (BUILD_BRIEF §0.4: never spend budget without a dry run)")
+        model_args = ""
+        for i in range(len(models)):
+            model_args += " --model " + models[i]
+        raise click.ClickException(f"run `aim plan --stage {stage}{' --pilot ' + str(pilot) if pilot else ''}"
+                                   f"{model_args} --dry-run` first (BUILD_BRIEF §0.4: never spend budget without "
+                                   "a dry run)")
     if batch:
         if stage == "C":
             raise click.ClickException("Stage C uses web search and is never batched")

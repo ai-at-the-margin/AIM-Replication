@@ -216,6 +216,13 @@ class SimulatedTransport(Transport):
                             count += 1
                 if count:
                     body["usage"]["server_tool_use"] = {"tool_search": count, "tool_fetch": 0}
+            elif str(json_body["model"]).startswith("doubao-"):
+                count = 0
+                for item in body["output"]:
+                    if item["type"] == "web_search_call" and item["status"] == "completed":
+                        if item["action"]["type"] == "search":
+                            count += 1
+                body["usage"]["tool_usage"] = {"web_search": count}
         elif url.endswith("/messages"):
             body = self._anthropic(json_body, call_id, context)
         elif url.endswith("/chat/completions"):

@@ -61,7 +61,9 @@ aim collect --stage A --pilot 1
 ```
 
 The default pilot includes DeepSeek and Kimi. See the [runbook](docs/RUNBOOK.md)
-for credentials, direct collection, and baseline-only batch use.
+for credentials, direct collection, and baseline-only batch use. ByteDance Doubao (Volcengine Ark) is an
+optional arm, off by default; `--model` on `plan` and `collect` pilots a single model (runbook, "Optional
+Doubao pilot").
 
 ```bash
 aim factors build --universe acwi_proxy
