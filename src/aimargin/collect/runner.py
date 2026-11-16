@@ -39,11 +39,16 @@ from .ratelimit import RateLimiter, backoff_delay
 
 log = get_logger(__name__)
 
+# stop_reason values meaning the answer hit the output-token cap (chat, Responses, Anthropic spellings)
+TRUNCATED_STOP_REASONS = ("length", "max_tokens", "incomplete:length", "incomplete:max_output_tokens",
+                          "incomplete:max_tokens")
+
 
 @dataclass
 class RunSummary:
     planned: int = 0
     skipped_done: int = 0
+    redo_truncated: int = 0
     skipped_error: int = 0
     skipped_budget: int = 0
     completed: int = 0
@@ -53,7 +58,8 @@ class RunSummary:
 
     def as_dict(self) -> dict[str, Any]:
         return {
-            "planned": self.planned, "skipped_done": self.skipped_done, "skipped_error": self.skipped_error,
+            "planned": self.planned, "skipped_done": self.skipped_done, "redo_truncated": self.redo_truncated,
+            "skipped_error": self.skipped_error,
             "skipped_budget": self.skipped_budget, "completed": self.completed, "failed": self.failed,
             "spent_usd": round(self.spent_usd, 4), "messages": self.messages,
         }
@@ -165,13 +171,29 @@ class Runner:
             out[str(ids[i])] = str(statuses[i])
         return out
 
-    async def run(self, specs: list[CallSpec], resume: bool = False) -> RunSummary:
+    def _truncated(self) -> set[str]:
+        """Completed calls whose answer stopped at the output-token cap."""
+        frame = self.store.query("SELECT call_id, stop_reason FROM calls WHERE status = 'completed'")
+        out: set[str] = set()
+        ids = frame["call_id"].tolist()
+        reasons = frame["stop_reason"].tolist()
+        for i in range(len(ids)):
+            if reasons[i] in TRUNCATED_STOP_REASONS:
+                out.add(str(ids[i]))
+        return out
+
+    async def run(self, specs: list[CallSpec], resume: bool = False, redo_truncated: bool = False) -> RunSummary:
         summary = RunSummary(planned=len(specs))
         existing = self._existing()
+        truncated = self._truncated() if redo_truncated else set()
         todo: list[CallSpec] = []
         for i in range(len(specs)):
             status = existing.get(specs[i].call_id)
-            if status == "completed":
+            if status == "completed" and specs[i].call_id in truncated:
+                # Re-sent under the current output cap; the new record replaces the truncated one.
+                summary.redo_truncated += 1
+                todo.append(specs[i])
+            elif status == "completed":
                 summary.skipped_done += 1
             elif status == "error" and not resume:
                 summary.skipped_error += 1
@@ -179,6 +201,9 @@ class Runner:
                 todo.append(specs[i])
         if summary.skipped_error > 0:
             summary.messages.append(f"{summary.skipped_error} previously failed calls left alone (use --resume to retry)")
+        if summary.redo_truncated > 0:
+            summary.messages.append(f"{summary.redo_truncated} truncated calls re-sent; run `aim parse --force` "
+                                    "so their portfolios are re-extracted")
         if len(todo) == 0:
             return summary
 

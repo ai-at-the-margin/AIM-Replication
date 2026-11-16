@@ -237,14 +237,19 @@ components only. The dry-run figure is an estimate, not a billing cap.
 
 ByteDance Doubao `doubao-seed-2-1-turbo-260628` on Volcengine Ark (火山方舟) is an optional arm
 (`optional_arms.doubao`), off by default, so the default roster and call IDs are unchanged. It follows
-the DeepSeek and Kimi pattern: Chat Completions in A/B (`max_completion_tokens: 8192`, Ark's limit on
-answer plus chain of thought) and Ark's server-side Responses web search in C. The model's default
-deep-thinking setting is not overridden.
+the DeepSeek and Kimi pattern: Chat Completions in A/B and Ark's server-side Responses web search in C.
+The model's default deep-thinking setting is not overridden. Its output cap is 32,768 tokens
+(`max_completion_tokens` in A/B, `max_output_tokens` in C; answer plus chain of thought), not the 8,192
+used for DeepSeek and Kimi: at 8,192, deep thinking used the whole budget in 12 of 16 A/B pilot calls
+and no answer was written (`stop_reason = length`, `format_failure`).
 
 Setup, once:
 
-1. In the Ark console (https://console.volcengine.com/ark), complete real-name verification, enable the
-   model under 开通管理, and enable 联网搜索 (web search) for Stage C.
+1. In the Ark console (https://console.volcengine.com/ark), complete real-name verification and enable the
+   model under 开通管理. For Stage C, activate web search (联网内容插件) at
+   https://console.volcengine.com/common-buy/CC_content_plugin. Without it, every call in which the model
+   tries to search fails with HTTP 404 `ToolNotOpen`, while calls that do not search succeed, which biases
+   Stage C towards calls that never searched.
 2. Create an API key under API Key 管理 and add `AIM_ARK_API_KEY=...` to `.env`.
 3. Check the price on the Ark pricing page. `config/models.yaml` carries an estimate
    (`price_verified: false`).
@@ -257,7 +262,20 @@ aim plan --stage A --pilot 2 --model doubao-seed-2-1-turbo-260628 --dry-run
 aim collect --stage A --pilot 2 --model doubao-seed-2-1-turbo-260628
 ```
 
-Repeat for B and C. Set `optional_arms.doubao.enabled: true` to include Doubao in full-stage plans
+Repeat for B and C. Before relying on the results, check for calls that hit the output cap:
+
+```sql
+SELECT stage, stop_reason, COUNT(*) FROM calls WHERE provider = 'doubao' GROUP BY 1, 2
+```
+
+After raising the cap, `aim collect ... --redo-truncated` re-sends only the completed calls that stopped at
+the cap (`length`, `incomplete:length`, `max_tokens`), and `--resume` retries failed ones. Calls whose
+answer ended normally are kept. That suits a pilot; the sample is not quite what one cap from the start
+gives (a re-sent call may finish early), so collect analysis data under one cap. Then run `aim parse --force`,
+because plain `parse` skips calls that already have a portfolio row. A re-sent call replaces its stored
+record, including `est_cost_usd`, so the spend of the truncated attempt drops out of stored totals.
+
+Set `optional_arms.doubao.enabled: true` to include Doubao in full-stage plans
 (A +120 calls, B +60, C +120). Ark has no compatible Batch API, so plans that include Doubao cannot
 use `--batch`. In C, the search count comes from Ark's `usage.tool_usage.web_search`. Queries come
 from `web_search_call` items. Source URLs arrive only as `url_citation` annotations on the answer

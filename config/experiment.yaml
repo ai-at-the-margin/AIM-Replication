@@ -69,8 +69,8 @@ search_tools:
   doubao:
     default:
       version: doubao_responses_web_search
-      tool: {type: web_search}    # Ark web search; enable 联网搜索 in the Ark console first
-      max_output_tokens: 8192
+      tool: {type: web_search}    # Ark web search; activate it at console.volcengine.com/common-buy/CC_content_plugin
+      max_output_tokens: 32768    # see request.doubao
 
 request:
   openai:
@@ -85,7 +85,9 @@ request:
   kimi:
     max_completion_tokens: 8192
   doubao:
-    max_completion_tokens: 8192   # Ark: answer plus chain of thought, as for Kimi
+    # Ark: answer plus chain of thought. At 8192 (the DeepSeek/Kimi cap) Doubao's default deep thinking used the
+    # whole budget in 12 of 16 A/B pilot calls, leaving no answer; 32768 leaves room for both.
+    max_completion_tokens: 32768
 
 collection:
   concurrency: {openai: 8, anthropic: 8, deepseek: 2, kimi: 1, doubao: 4}

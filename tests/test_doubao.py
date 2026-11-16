@@ -89,7 +89,7 @@ def test_chat_contract_for_stages_a_and_b(config, monkeypatch):
     adapter = make_adapter("doubao", config, transport, "test")
     request = adapter.build_request("Pick 10 stocks.", MODEL, False)
     assert request["messages"] == [{"role": "user", "content": "Pick 10 stocks."}]
-    assert request["max_completion_tokens"] == 8192 and request["stream"] is False
+    assert request["max_completion_tokens"] == 32768 and request["stream"] is False
     assert "tools" not in request and "temperature" not in request and "reasoning_effort" not in request
     result = adapter.normalise(asyncio.run(adapter.send(request)))
     assert transport.requests[-1][:3] == ("POST", ARK + "/chat/completions", "Bearer test")
@@ -103,7 +103,7 @@ def test_responses_search_contract_for_stage_c(config, monkeypatch):
     adapter = make_adapter("doubao", config, transport, "test")
     request = adapter.build_request("Pick 10 stocks.", MODEL, True)
     assert request["input"] == "Pick 10 stocks." and "messages" not in request
-    assert request["tools"] == [{"type": "web_search"}] and request["max_output_tokens"] == 8192
+    assert request["tools"] == [{"type": "web_search"}] and request["max_output_tokens"] == 32768
     result = adapter.normalise(asyncio.run(adapter.send(request)))
     assert transport.requests[-1][1] == ARK + "/responses"
     assert result.final_text == "portfolio"
@@ -177,3 +177,54 @@ def test_demo_with_doubao_arm(tmp_path, config):
     assert calls[calls["stage"] == "C"]["search_count"].notna().all()
     analysis = json.loads((tmp_path / "outputs" / "analysis.json").read_text())
     assert analysis["cohort"] == "baseline"
+
+
+def test_redo_truncated_resends_only_capped_calls(config, tmp_path, monkeypatch):
+    ws = Workspace("live", tmp_path / "data", tmp_path / "docs")
+    monkeypatch.setattr("aimargin.cli.make_context", lambda demo, data_dir: Context(ws, config))
+
+    def stored(sql):
+        ctx = Context(ws, config)
+        try:
+            return ctx.store.query(sql)
+        finally:
+            ctx.close()
+
+    transport = ArkTransport()
+    truncated = deepcopy(ARK_CHAT)
+    truncated["choices"][0]["finish_reason"] = "length"
+    truncated["choices"][0]["message"]["content"] = ""
+    replies = {"body": truncated}
+
+    async def request(method, url, headers, json_body=None, **kwargs):
+        transport.requests.append((method, url, headers.get("Authorization"), json_body))
+        if method == "GET":
+            return TransportResponse(200, {}, {"data": [{"id": MODEL}]}, "")
+        return TransportResponse(200, {}, replies["body"], "")
+
+    transport.request = request
+    monkeypatch.setattr(Context, "transport_factory", lambda self: lambda: transport)
+    for provider in config.models["providers"]:
+        monkeypatch.delenv(config.provider(provider)["env_key"], raising=False)
+        monkeypatch.delenv(f"AIM_{provider.upper()}_BASE_URL", raising=False)
+    monkeypatch.setenv("AIM_ARK_API_KEY", "test")
+    cli = CliRunner()
+    assert cli.invoke(main, ["plan", "--stage", "A", "--pilot", "1", "--model", MODEL, "--dry-run"]).exit_code == 0
+    collect = ["collect", "--stage", "A", "--pilot", "1", "--model", MODEL, "--yes"]
+
+    assert '"completed": 4' in cli.invoke(main, collect).output
+    stops = stored("SELECT stop_reason FROM calls")["stop_reason"].tolist()
+    assert stops == ["length"] * 4
+    replies["body"] = ARK_CHAT
+    again = cli.invoke(main, collect)
+    assert '"skipped_done": 4' in again.output and '"redo_truncated": 0' in again.output
+    redo = cli.invoke(main, collect + ["--redo-truncated"])
+    assert redo.exit_code == 0, redo.output
+    assert '"redo_truncated": 4' in redo.output and '"completed": 4' in redo.output
+    assert "aim parse --force" in redo.output
+    calls = stored("SELECT stop_reason, status FROM calls")
+    assert len(calls) == 4 and set(calls["stop_reason"]) == {"stop"} and set(calls["status"]) == {"completed"}
+    posts = [r for r in transport.requests if r[0] == "POST"]
+    assert len(posts) == 8 and posts[-1][3]["max_completion_tokens"] == 32768
+    last = cli.invoke(main, collect + ["--redo-truncated"])
+    assert '"skipped_done": 4' in last.output and '"redo_truncated": 0' in last.output

@@ -155,12 +155,14 @@ def plan(obj: dict, stage: str, dry_run: bool, pilot: int | None, batch: bool, m
 @click.option("--pilot", type=int, default=None)
 @click.option("--batch", is_flag=True, help="Submit through the providers' Batch APIs (Stages A and B).")
 @click.option("--resume", is_flag=True, help="Also retry calls that previously failed with transport errors.")
+@click.option("--redo-truncated", is_flag=True,
+              help="Re-send completed calls that stopped at the output-token cap (after raising the cap).")
 @click.option("--skip-verify", is_flag=True)
 @click.option("--yes", is_flag=True, help="Do not ask for confirmation.")
 @click.option("--model", "models", multiple=True, help="Only these model ids (repeatable); must match the dry run.")
 @click.pass_obj
-def collect(obj: dict, stage: str, pilot: int | None, batch: bool, resume: bool, skip_verify: bool, yes: bool,
-            models: tuple[str, ...]) -> None:
+def collect(obj: dict, stage: str, pilot: int | None, batch: bool, resume: bool, redo_truncated: bool,
+            skip_verify: bool, yes: bool, models: tuple[str, ...]) -> None:
     """Send the planned calls (idempotent; resumable)."""
     from .collect import batch as batch_mod
     from .collect.runner import Runner, summarise_calls
@@ -202,7 +204,7 @@ def collect(obj: dict, stage: str, pilot: int | None, batch: bool, resume: bool,
     cap = ctx.config.experiment.get("collection", {}).get("budget_cap_usd", {}).get(stage)
     runner = Runner(ctx.ws, ctx.config, ctx.store, ctx.transport_factory(), run_id,
                     None if ctx.demo else cap, require_keys=not ctx.demo, unthrottled=ctx.demo)
-    summary = asyncio.run(runner.run(specs, resume))
+    summary = asyncio.run(runner.run(specs, resume, redo_truncated))
     click.echo(json.dumps(summary.as_dict(), indent=2))
     with pd.option_context("display.width", 160, "display.max_rows", 200):
         click.echo(summarise_calls(ctx.store).to_string(index=False))
