@@ -243,6 +243,12 @@ The model's default deep-thinking setting is not overridden. Its output cap is 3
 used for DeepSeek and Kimi: at 8,192, deep thinking used the whole budget in 12 of 16 A/B pilot calls
 and no answer was written (`stop_reason = length`, `format_failure`).
 
+Live pilot result (Nov 2026, 2 repetitions per prompt, 32 calls), after raising the cap to 32,768 and
+activating web search: all 32 calls stopped normally and all 32 portfolios are valid (13 of 26 before);
+Stage C made 11 searches in 5 of 16 calls (0 before); 319 of 320 holdings resolved, 1 at low confidence,
+0 unresolved. Dry-run estimates based on measured usage matched actual cost (A $0.19 estimated vs $0.18;
+C $0.52 vs $0.52). Total pilot spend across both rounds was about $1.20.
+
 Setup, once:
 
 1. In the Ark console (https://console.volcengine.com/ark), complete real-name verification and enable the

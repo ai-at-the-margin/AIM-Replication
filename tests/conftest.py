@@ -13,6 +13,23 @@ def config():
     return load_config()
 
 
+@pytest.fixture(autouse=True)
+def no_real_credentials(monkeypatch, config):
+    """Tests never see the developer's own API keys or endpoint overrides.
+
+    A key loaded from .env (for example AIM_ARK_API_KEY) would otherwise make provider
+    verification reach real-looking providers and change what tests observe. Tests that
+    need a key set it themselves with monkeypatch.setenv.
+    """
+    providers = list(config.models["providers"].keys())
+    for i in range(len(providers)):
+        spec = config.provider(providers[i])
+        for key in ("env_key", "env_key_fallback"):
+            if spec.get(key):
+                monkeypatch.delenv(spec[key], raising=False)
+        monkeypatch.delenv(f"AIM_{providers[i].upper()}_BASE_URL", raising=False)
+
+
 @pytest.fixture
 def master_frame() -> pd.DataFrame:
     """A small security master with the four collapse cases from BUILD_BRIEF §6.4."""
