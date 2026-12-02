@@ -27,6 +27,9 @@ stages:
     batch_allowed: false
 
 optional_arms:
+  gemini: {enabled: false}
+  qwen: {enabled: false}
+  grok: {enabled: false}
   mandarin:
     enabled: false
     stage: A
@@ -39,6 +42,16 @@ optional_arms:
     reps: 15
 
 search_tools:
+  gemini:
+    default: {version: google_search_generate_content}
+  qwen:
+    default:
+      version: qwen_responses_web_search
+      tool: {type: web_search}
+      max_output_tokens: 8192
+      include: [web_search_call.action.sources]
+  grok:
+    default: {version: grok_responses_web_search}
   openai:
     default: {type: web_search}
     tool_choice: auto
@@ -65,6 +78,14 @@ search_tools:
       max_output_tokens: 8192
 
 request:
+  gemini:
+    maxOutputTokens: 8192
+    thinkingConfig: {thinkingLevel: LOW}
+  qwen:
+    max_tokens: 8192
+    enable_thinking: false
+  grok:
+    max_output_tokens: 8192
   openai:
     store: false
     reasoning_summary: auto     # asks for reasoning summaries; does not change effort
@@ -78,8 +99,8 @@ request:
     max_completion_tokens: 8192
 
 collection:
-  concurrency: {openai: 8, anthropic: 8, deepseek: 2, kimi: 1}
-  requests_per_minute: {openai: 300, anthropic: 200, deepseek: 30, kimi: 10}
+  concurrency: {gemini: 1, qwen: 1, grok: 1, openai: 8, anthropic: 8, deepseek: 2, kimi: 1}
+  requests_per_minute: {gemini: 6, qwen: 6, grok: 6, openai: 300, anthropic: 200, deepseek: 30, kimi: 10}
   max_attempts: 6
   base_delay_s: 2.0
   max_delay_s: 120.0

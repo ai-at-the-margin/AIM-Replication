@@ -198,6 +198,6 @@ def test_cli_pilot_requires_new_plan_and_uses_model_list_preflight(config, tmp_p
     result = cli.invoke(main, collect, input="y\n")
     assert result.exit_code == 0, result.output
     assert '"skipped_done": 48' in result.output and '"completed": 16' in result.output
-    assert set(transport.gets) == {"openai", "anthropic", *PROVIDERS}
+    assert set(transport.gets) == {"openai", "anthropic", *PROVIDERS, "gemini", "qwen", "grok"}
     assert set(transport.posts) == set(PROVIDERS)
     assert len(transport.posts) == 16

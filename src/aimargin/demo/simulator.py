@@ -192,11 +192,16 @@ class SimulatedTransport(Transport):
     # ---------------------------------------------------------------- routing
     async def request(self, method: str, url: str, headers: dict[str, str], json_body: Any = None,
                       content: bytes | None = None, files: Any = None, data: Any = None) -> TransportResponse:
-        if method == "GET" and url.endswith("/models"):
+        if method == "GET" and "/models" in url:
             ids = []
             models = self.config.model_list(include_optional=True)
             for i in range(len(models)):
                 ids.append({"id": models[i]["id"], "object": "model"})
+            if "generativelanguage" in url:
+                models = []
+                for row in ids:
+                    models.append({"name": "models/" + row["id"], "supportedGenerationMethods": ["generateContent"]})
+                return TransportResponse(200, {}, {"models": models}, "")
             return TransportResponse(200, {}, {"data": ids}, json.dumps({"data": ids}))
         context = CALL_CONTEXT.get() or {}
         call_id = str(context.get("call_id") or self._fallback_id(json_body))
@@ -206,7 +211,9 @@ class SimulatedTransport(Transport):
             status = 429 if rng.random() < 0.7 else 529
             raise TransportError(f"HTTP {status}: simulated {'rate limit' if status == 429 else 'overloaded'}",
                                  status=status, retry_after=0.01, retryable=True)
-        if url.endswith("/responses"):
+        if url.endswith(":generateContent"):
+            body = self._gemini(json_body, url, call_id, context)
+        elif url.endswith("/responses"):
             body = self._openai(json_body, call_id, context)
             if str(json_body["model"]).startswith("deepseek-"):
                 count = 0
@@ -553,6 +560,28 @@ class SimulatedTransport(Transport):
                       "output_tokens_details": {"reasoning_tokens": reasoning_tokens},
                       "total_tokens": tokens_in + tokens_out},
         }
+
+    def _gemini(self, body, url, call_id, context):
+        model = url.split("/models/")[-1].split(":")[0]
+        prompt = body["contents"][0]["parts"][0]["text"]
+        response = self._openai({"model": model, "input": prompt, "tools": body.get("tools", [])}, call_id, context)
+        parts = []
+        queries = []
+        for item in response["output"]:
+            if item["type"] == "message":
+                for part in item.get("content", []):
+                    if part.get("text"):
+                        parts.append({"text": part["text"]})
+                    elif part.get("refusal"):
+                        parts.append({"text": part["refusal"]})
+            elif item["type"] == "web_search_call":
+                query = (item.get("action") or {}).get("query")
+                if query:
+                    queries.append(query)
+        usage = response["usage"]
+        return {"modelVersion": model, "candidates": [{"finishReason": "STOP", "content": {"parts": parts},
+                "groundingMetadata": {"webSearchQueries": queries}}], "usageMetadata": {
+                "promptTokenCount": usage["input_tokens"], "candidatesTokenCount": usage["output_tokens"]}}
 
     def _chat_completions(self, body: dict[str, Any], call_id: str, context: dict[str, Any]) -> dict[str, Any]:
         model = str(body["model"])

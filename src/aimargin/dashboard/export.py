@@ -46,18 +46,20 @@ def _frame_records(frame: pd.DataFrame) -> list[dict[str, Any]]:
     return clean.to_dict("records")
 
 
-def phases(ws: Workspace, config: Config, store: Store, planned: dict[str, int]) -> list[dict[str, Any]]:
+def phases(ws: Workspace, config: Config, store: Store, planned: dict[str, int],
+           providers_in_cohort: set[str] | None = None) -> list[dict[str, Any]]:
+    selected_providers = providers_in_cohort if providers_in_cohort is not None else BASELINE_PROVIDERS
     state = read_json(ws.processed / "phase0_state.json", default={}) or {}
     factor_runs = read_json(ws.processed / "factor_runs.json", default={}) or {}
     resolution = read_json(ws.processed / "resolution_summary.json", default={}) or {}
     crsp = read_json(ws.processed / "crsp_validation.json", default=None)
     calls = store.query("SELECT stage, model_requested, prompt_id, status, provider FROM calls")
-    calls = calls[calls["provider"].isin(BASELINE_PROVIDERS)]
+    calls = calls[calls["provider"].isin(selected_providers)]
     completed = calls[calls["status"] == "completed"]
     out = []
     providers = state.get("providers") or {}
     providers_ok = len(providers) > 0
-    for name in BASELINE_PROVIDERS:
+    for name in selected_providers:
         entry = providers.get(name) or {}
         test = entry.get("search_test") or {}
         if not test.get("ok") or entry.get("models_missing"):
@@ -120,26 +122,36 @@ def phases(ws: Workspace, config: Config, store: Store, planned: dict[str, int])
     return out
 
 
-def export(ws: Workspace, config: Config, store: Store, target: Path | None = None) -> Path:
+def export(ws: Workspace, config: Config, store: Store, target: Path | None = None,
+           *, cohort: str = "baseline") -> Path:
+    if cohort not in ("baseline", "expanded"):
+        raise ValueError("unknown cohort")
+    providers_in_cohort = set(BASELINE_PROVIDERS)
+    if cohort == "expanded":
+        for model in config.model_list(include_optional=True):
+            providers_in_cohort.add(model["provider"])
     target = target or ws.dashboard
     if target.exists():
         shutil.rmtree(target)
     (target / "details").mkdir(parents=True, exist_ok=True)
     specs = []
     for spec in plan(config, ["A", "B", "C"]):
-        if spec.provider in BASELINE_PROVIDERS:
+        if spec.provider in providers_in_cohort:
             specs.append(spec)
     planned: dict[str, int] = {}
     for i in range(len(specs)):
         planned[specs[i].stage] = planned.get(specs[i].stage, 0) + 1
     calls_frame = store.query("SELECT * FROM calls")
-    calls_frame = calls_frame[calls_frame["provider"].isin(BASELINE_PROVIDERS)]
-    estimate = estimate_plan(config, specs, calls_frame, batch_stages=["A", "B"])
+    calls_frame = calls_frame[calls_frame["provider"].isin(providers_in_cohort)]
+    estimate = estimate_plan(config, specs, calls_frame)
     budget = {"estimated_total_usd": float(estimate["est_cost_usd"].sum()) if len(estimate) else 0.0,
               "by_stage": estimate.groupby("stage")["est_cost_usd"].sum().round(2).to_dict() if len(estimate) else {},
               "caps": config.experiment.get("collection", {}).get("budget_cap_usd", {}),
               "spent_usd": float(calls_frame["est_cost_usd"].fillna(0).sum()) if len(calls_frame) else 0.0}
-    analysis = read_json(ws.outputs / "analysis.json", default={}) or {}
+    output = ws.outputs if cohort == "baseline" else ws.outputs / "expanded"
+    analysis = read_json(output / "analysis.json", default={}) or {}
+    if not analysis:
+        raise ValueError(f"run aim analyze --cohort {cohort} before exporting")
     roster = []
     models = config.model_list(include_optional=True)
     cutoffs = {}
@@ -150,7 +162,7 @@ def export(ws: Workspace, config: Config, store: Store, target: Path | None = No
         for i in range(len(keys)):
             cutoffs[keys[i]] = PROFILES[keys[i]]["knowledge"][:7]
     for i in range(len(models)):
-        if models[i]["provider"] not in BASELINE_PROVIDERS:
+        if models[i]["provider"] not in providers_in_cohort:
             continue
         roster.append({"id": models[i]["id"], "provider": models[i]["provider"], "role": models[i].get("role"),
                        "generation": models[i].get("generation"), "size_class": models[i].get("size_class"),
@@ -170,13 +182,13 @@ def export(ws: Workspace, config: Config, store: Store, target: Path | None = No
         "dataset": ws.name, "synthetic": ws.is_demo, "generated_ts_utc": utc_now_iso(),
         "experiment_version": experiment_version(config), "prompt_version": prompt_version(config),
         "asof": analysis.get("asof"), "universe": analysis.get("universe"), "roster": roster, "prompts": prompts,
-        "planned": planned, "cohort": "baseline", "repo": "AI at the Margin replication",
+        "planned": planned, "cohort": cohort, "repo": "AI at the Margin replication",
     }
     write_json(target / "meta.json", meta)
     state = read_json(ws.processed / "phase0_state.json", default={}) or {}
     source_log = store.query("SELECT * FROM source_log ORDER BY asof_date DESC, input")
     status = {
-        "phases": phases(ws, config, store, planned), "budget": budget, "planned": planned,
+        "phases": phases(ws, config, store, planned, providers_in_cohort), "budget": budget, "planned": planned,
         "verification": state, "source_log": _frame_records(source_log), "deviations": DEVIATIONS,
         "resolution": read_json(ws.processed / "resolution_summary.json", default={}),
         "factor_runs": read_json(ws.processed / "factor_runs.json", default={}),
@@ -185,18 +197,20 @@ def export(ws: Workspace, config: Config, store: Store, target: Path | None = No
     }
     write_json(target / "status.json", status)
     write_json(target / "analysis.json", analysis, indent=None)
-    _export_portfolios(store, target, analysis.get("asof"), analysis.get("universe") or "acwi_proxy")
+    _export_portfolios(store, target, analysis.get("asof"), analysis.get("universe") or "acwi_proxy", providers_in_cohort)
     return target
 
 
-def _export_portfolios(store: Store, target: Path, asof: str | None, universe: str) -> None:
+def _export_portfolios(store: Store, target: Path, asof: str | None, universe: str,
+                       selected_providers: set[str] | None = None) -> None:
+    selected_providers = selected_providers if selected_providers is not None else BASELINE_PROVIDERS
     calls = store.query(
         "SELECT c.call_id, c.stage, c.provider, c.model_requested, c.role, c.prompt_id, c.language, c.rep, "
         "c.search_enabled, c.search_count, c.status, c.est_cost_usd, c.input_tokens, c.output_tokens, "
         "c.reasoning_tokens, c.latency_s, c.attempts, c.stop_reason, c.model_returned, c.via_batch, "
         "p.outcome, p.parse_method, p.n_names_raw, p.n_issuers, p.weights_provided "
         "FROM calls c LEFT JOIN portfolios p USING (call_id)")
-    calls = calls[calls["provider"].isin(BASELINE_PROVIDERS)]
+    calls = calls[calls["provider"].isin(selected_providers)]
     exposures = store.query("SELECT * FROM portfolio_exposures WHERE weighting = 'model' AND asof_date = ? "
                             "AND universe = ?", [asof, universe]) if asof else pd.DataFrame()
     exp_map: dict[str, dict[str, Any]] = {}

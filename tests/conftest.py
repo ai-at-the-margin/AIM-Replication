@@ -41,3 +41,15 @@ def master_frame() -> pd.DataFrame:
                         "gvkey": r[6], "iid": r[7], "country": r[8], "is_adr": r[9], "is_primary": r[10],
                         "active": True, "gics_sector": "45"})
     return pd.DataFrame(records)
+
+
+@pytest.fixture(autouse=True)
+def isolate_provider_credentials(monkeypatch):
+    from aimargin.settings import load_config
+
+    cfg = load_config()
+    for provider, spec in cfg.models["providers"].items():
+        monkeypatch.delenv(spec["env_key"], raising=False)
+        monkeypatch.delenv(f"AIM_{provider.upper()}_BASE_URL", raising=False)
+        if spec.get("env_key_fallback"):
+            monkeypatch.delenv(spec["env_key_fallback"], raising=False)

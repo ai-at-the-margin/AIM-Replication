@@ -31,7 +31,7 @@ export function Factors() {
   const points: any[] = space.pca?.points ?? [];
   const groups = useMemo(() => {
     if (colorBy === "provider") {
-      return ["openai", "anthropic"].map((p) => ({ name: p, color: PROVIDER_COLOR[p], points: points.filter((x) => x.provider === p) }));
+      return Array.from(new Set(meta.roster.map((m) => m.provider))).map((p) => ({ name: p, color: PROVIDER_COLOR[p], points: points.filter((x) => x.provider === p) }));
     }
     return [["A", "Stage A free-form"], ["B", "Stage B mandates"], ["C", "Stage C search"]].map(([s, label], i) => ({ name: label, color: SERIES[i], points: points.filter((x) => x.stage === s) }));
   }, [points, colorBy]);
