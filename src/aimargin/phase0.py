@@ -32,7 +32,8 @@ log = get_logger(__name__)
 
 SEARCH_TEST_PROMPT = ("Use web search to find the most recent closing price of Apple Inc. (AAPL). "
                       "Answer in one sentence and name the date of the price.")
-SEARCH_TEST_MODEL = {"openai": "gpt-6.1-sol", "anthropic": "claude-opus-5-5"}
+SEARCH_TEST_MODEL = {"openai": "gpt-6.1-sol", "anthropic": "claude-opus-5-5",
+                     "gemini": "gemini-3.8-flash", "qwen": "qwen3.7-plus-2026-05-26", "grok": "grok-4.7"}
 
 
 async def verify_providers(config: Config, transport_factory: Callable[[], Transport],

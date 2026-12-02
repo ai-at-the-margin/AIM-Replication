@@ -15,7 +15,7 @@ export const SECTOR: Record<string, string> = {
   "60": "Real Estate",
 };
 export const SERIES = ["var(--s1)", "var(--s2)", "var(--s3)", "var(--s4)", "var(--s5)", "var(--s6)", "var(--s7)", "var(--s8)"];
-export const PROVIDER_COLOR: Record<string, string> = { openai: "var(--openai)", anthropic: "var(--anthropic)" };
+export const PROVIDER_COLOR: Record<string, string> = { openai: "var(--openai)", anthropic: "var(--anthropic)", deepseek: "#1baf7a", kimi: "#6250d6", doubao: "#d79500", gemini: "#56b4e9", qwen: "#cc79a7", grok: "#999999" };
 
 export function num(v: unknown, digits = 2): string {
   if (v === null || v === undefined || Number.isNaN(Number(v))) return "–";

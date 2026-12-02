@@ -75,7 +75,8 @@ def make_handler(dist: Path) -> type[BaseHTTPRequestHandler]:
                 with LOCK:
                     store = Store(ws.db_path)
                     try:
-                        export(ws, load_config(), store)
+                        meta = read_json(ws.dashboard / "meta.json", default={}) or {}
+                        export(ws, load_config(), store, cohort=meta.get("cohort", "baseline"))
                     finally:
                         store.close()
                 self._json({"ok": True})

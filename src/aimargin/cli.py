@@ -95,12 +95,12 @@ def _check_batch(specs) -> None:
         raise click.ClickException(str(exc)) from exc
 
 
-def _plan_collection(ctx: Context, stage: str, pilot: int | None):
+def _plan_collection(ctx: Context, stage: str, pilot: int | None, models: tuple[str, ...] = ()):
     from .collect.planner import plan_stage
 
     try:
-        return plan_stage(ctx.config, stage, pilot)
-    except ValueError as exc:
+        return plan_stage(ctx.config, stage, pilot, list(models) or None)
+    except (ValueError, KeyError) as exc:
         raise click.ClickException(str(exc)) from exc
 
 
@@ -114,13 +114,14 @@ def _dryrun_marker(ctx: Context, stage: str, pilot: int | None):
 @click.option("--dry-run", is_flag=True, help="Show planned calls and estimated cost; required before collecting.")
 @click.option("--pilot", type=int, default=None, help="Only the first N repetitions per cell.")
 @click.option("--batch", is_flag=True, help="Price Stages A/B at the Batch API discount.")
+@click.option("--model", "models", multiple=True, help="Select model ids, including optional arms.")
 @click.pass_obj
-def plan(obj: dict, stage: str, dry_run: bool, pilot: int | None, batch: bool) -> None:
+def plan(obj: dict, stage: str, dry_run: bool, pilot: int | None, batch: bool, models: tuple[str, ...]) -> None:
     """Expand the design into calls and estimate the cost."""
     from .collect.cost import estimate_plan, summarise_estimate
 
     ctx = _ctx(obj)
-    specs = _plan_collection(ctx, stage, pilot)
+    specs = _plan_collection(ctx, stage, pilot, models)
     if batch:
         _check_batch(specs)
     calls = ctx.store.query("SELECT * FROM calls")
@@ -150,14 +151,18 @@ def plan(obj: dict, stage: str, dry_run: bool, pilot: int | None, batch: bool) -
 @click.option("--resume", is_flag=True, help="Also retry calls that previously failed with transport errors.")
 @click.option("--skip-verify", is_flag=True)
 @click.option("--yes", is_flag=True, help="Do not ask for confirmation.")
+@click.option("--model", "models", multiple=True, help="Model filter; must match the dry run.")
+@click.option("--max-cost-usd", type=click.FloatRange(min=0), default=None,
+              help="Additional estimated spend limit for this invocation; not a provider billing hard cap.")
 @click.pass_obj
-def collect(obj: dict, stage: str, pilot: int | None, batch: bool, resume: bool, skip_verify: bool, yes: bool) -> None:
+def collect(obj: dict, stage: str, pilot: int | None, batch: bool, resume: bool, skip_verify: bool, yes: bool,
+            models: tuple[str, ...], max_cost_usd: float | None) -> None:
     """Send the planned calls (idempotent; resumable)."""
     from .collect import batch as batch_mod
     from .collect.runner import Runner, summarise_calls
 
     ctx = _ctx(obj)
-    specs = _plan_collection(ctx, stage, pilot)
+    specs = _plan_collection(ctx, stage, pilot, models)
     ids = []
     for i in range(len(specs)):
         ids.append(specs[i].call_id)
@@ -166,6 +171,8 @@ def collect(obj: dict, stage: str, pilot: int | None, batch: bool, resume: bool,
         raise click.ClickException(f"run `aim plan --stage {stage}{' --pilot ' + str(pilot) if pilot else ''} "
                                    "--dry-run` first (BUILD_BRIEF §0.4: never spend budget without a dry run)")
     if batch:
+        if max_cost_usd is not None:
+            raise click.ClickException("--max-cost-usd is supported for direct collection only")
         if stage == "C":
             raise click.ClickException("Stage C uses web search and is never batched")
         _check_batch(specs)
@@ -187,6 +194,11 @@ def collect(obj: dict, stage: str, pilot: int | None, batch: bool, resume: bool,
         click.echo(f"submitted {len(created)} batch(es); run `aim batch-poll --stage {stage}` to collect results")
         return
     cap = ctx.config.experiment.get("collection", {}).get("budget_cap_usd", {}).get(stage)
+    if max_cost_usd is not None:
+        spent = ctx.store.query("SELECT SUM(est_cost_usd) AS spent FROM calls WHERE stage = ?", [stage])
+        already = float(spent["spent"].fillna(0).iloc[0])
+        invocation_cap = already + max_cost_usd
+        cap = min(cap, invocation_cap) if cap is not None else invocation_cap
     runner = Runner(ctx.ws, ctx.config, ctx.store, ctx.transport_factory(), run_id,
                     None if ctx.demo else cap, require_keys=not ctx.demo, unthrottled=ctx.demo)
     summary = asyncio.run(runner.run(specs, resume))
@@ -383,12 +395,13 @@ def dashboard() -> None:
 
 
 @dashboard.command("export")
+@click.option("--cohort", type=click.Choice(["baseline", "expanded"]), default="baseline")
 @click.pass_obj
-def dashboard_export(obj: dict) -> None:
+def dashboard_export(obj: dict, cohort: str) -> None:
     from .dashboard.export import export
 
     ctx = _ctx(obj)
-    click.echo(f"exported to {export(ctx.ws, ctx.config, ctx.store)}")
+    click.echo(f"exported to {export(ctx.ws, ctx.config, ctx.store, cohort=cohort)}")
 
 
 @dashboard.command("serve")
@@ -431,8 +444,9 @@ def demo(obj: dict, fresh: bool, draws: int | None) -> None:
 @click.option("--asof", default=None)
 @click.option("--universe", type=click.Choice(["acwi_proxy", "us_broad"]), default="acwi_proxy")
 @click.option("--draws", type=int, default=None)
+@click.option("--cohort", type=click.Choice(["baseline", "expanded"]), default="baseline")
 @click.pass_obj
-def refresh(obj: dict, asof: str | None, universe: str, draws: int | None) -> None:
+def refresh(obj: dict, asof: str | None, universe: str, draws: int | None, cohort: str) -> None:
     """After collection: parse -> resolve -> exposures -> analyze -> figures -> report -> dashboard export."""
     from .analysis.run import run_all
     from .dashboard.export import export
@@ -448,10 +462,12 @@ def refresh(obj: dict, asof: str | None, universe: str, draws: int | None) -> No
     date = asof or latest_factor_run(ctx.ws, universe)[0]
     if date is not None:
         compute_exposures(ctx.store, date, universe)
-    result = run_all(ctx.ws, ctx.config, ctx.store, date, universe, draws, _cutoffs(ctx), master)
-    render_all(result, ctx.ws.figures, ctx.demo)
-    write_results(ctx.ws)
-    export(ctx.ws, ctx.config, ctx.store)
+    result = run_all(ctx.ws, ctx.config, ctx.store, date, universe, draws, _cutoffs(ctx), master, cohort=cohort)
+    figure_dir = ctx.ws.figures if cohort == "baseline" else ctx.ws.outputs / "expanded" / "figures"
+    render_all(result, figure_dir, ctx.demo)
+    if cohort == "baseline":
+        write_results(ctx.ws)
+    export(ctx.ws, ctx.config, ctx.store, cohort=cohort)
     click.echo("refreshed analysis, figures, RESULTS.md and dashboard data")
 
 

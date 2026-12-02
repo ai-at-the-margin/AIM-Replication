@@ -21,6 +21,11 @@ aim verify → plan (dry run) → collect A/B/C → parse → resolve → factor
 
 ## Quick start
 
+Optional Gemini, Qwen and Grok adapters support Stages A/B/C without changing
+the default roster. See [optional provider setup, budgeted pilots and expanded
+dashboard instructions](docs/OPTIONAL_PROVIDERS.md). No live provider validation
+is claimed by the offline tests.
+
 ```bash
 pip install -e ".[wrds,dev]"
 ```

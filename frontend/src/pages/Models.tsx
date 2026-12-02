@@ -20,8 +20,8 @@ export function Models() {
   const order = modelOrder(meta);
   const people = order.map((id, i) => {
     const m = meta.roster.find((r) => r.id === id)!;
-    const initials = m.provider === "openai" ? "O" : "A";
-    return { id: i + 1, name: m.id, designation: `${m.role} · stages ${m.stages.join("")}${m.knowledge_cutoff ? " · cutoff " + m.knowledge_cutoff : ""}`, image: avatar(initials + (m.role === "flagship" ? "★" : ""), m.provider === "openai" ? "#2a78d6" : "#d95926") };
+    const initials = m.provider.slice(0, 2).toUpperCase();
+    return { id: i + 1, name: m.id, designation: `${m.role} · stages ${m.stages.join("")}${m.knowledge_cutoff ? " · cutoff " + m.knowledge_cutoff : ""}`, image: avatar(initials + (m.role === "flagship" ? "★" : ""), ({ gemini: "#56b4e9", qwen: "#cc79a7", grok: "#999999" } as Record<string, string>)[m.provider] ?? "#2a78d6") };
   });
   const jRows = gens.filter((g) => g.jaccard_to_flagship !== null).map((g) => ({ model: shortModel(g.model), value: g.jaccard_to_flagship, color: PROVIDER_COLOR[g.provider] }));
   const resRows = resolution.map((r) => ({ model: r.model, resolved: r.resolved - r.low_confidence, low: r.low_confidence, unresolved: r.unresolved }));

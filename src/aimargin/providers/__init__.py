@@ -9,6 +9,7 @@ from .anthropic_adapter import AnthropicAdapter
 from .base import ProviderAdapter, Transport
 from .chat_completions import DeepSeekAdapter, KimiAdapter
 from .openai_adapter import OpenAIAdapter
+from .research_extensions import GeminiAdapter, GrokAdapter, QwenAdapter
 
 
 def make_adapter(provider: str, config: Config, transport: Transport, api_key: str | None) -> ProviderAdapter:
@@ -20,6 +21,9 @@ def make_adapter(provider: str, config: Config, transport: Transport, api_key: s
         return DeepSeekAdapter(config, transport, api_key)
     if provider == "kimi":
         return KimiAdapter(config, transport, api_key)
+    extensions = {"gemini": GeminiAdapter, "qwen": QwenAdapter, "grok": GrokAdapter}
+    if provider in extensions:
+        return extensions[provider](config, transport, api_key)
     raise ValueError(f"unknown provider {provider!r}")
 
 

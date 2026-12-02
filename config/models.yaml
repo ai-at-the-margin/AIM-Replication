@@ -41,6 +41,22 @@ providers:
     search_price_per_1k_calls: 5.0
     searches_per_invocation_assumed: 1.0
 
+  gemini:
+    api: generate_content
+    base_url: https://generativelanguage.googleapis.com/v1beta
+    env_key: AIM_GEMINI_API_KEY
+    search_price_per_1k_calls: 14.0  # conservative: do not assume account free allowance
+  qwen:
+    api: chat_completions
+    base_url: https://dashscope-intl.aliyuncs.com/compatible-mode/v1
+    env_key: AIM_QWEN_API_KEY
+    search_price_per_1k_calls: 10.0  # Singapore; other regions have different prices
+  grok:
+    api: responses
+    base_url: https://api.x.ai/v1
+    env_key: AIM_GROK_API_KEY
+    search_price_per_1k_calls: 5.0
+
 models:
   # ---------------------------------------------------------------- OpenAI
   - id: gpt-6-astra
@@ -264,6 +280,51 @@ models:
     price_verified: true
     reasoning_effort_default: high
     request_extra: {reasoning_effort: high}
+
+  - id: gemini-3.8-flash
+    provider: gemini
+    role: flagship
+    arm: gemini
+    optional: true
+    generation: current
+    size_class: large
+    stages: [A, B, C]
+    knowledge_cutoff: null
+    price_in_per_m: 0.75
+    price_out_per_m: 3.75
+    price_verified: false  # documented 2026-12-01 rates; verify account/region before spend
+    reasoning_effort_default: null
+    request_extra: {}
+
+  - id: qwen3.7-plus-2026-05-26
+    provider: qwen
+    role: flagship
+    arm: qwen
+    optional: true
+    generation: current
+    size_class: large
+    stages: [A, B, C]
+    knowledge_cutoff: null
+    price_in_per_m: 0.4
+    price_out_per_m: 1.6
+    price_verified: false  # documented 2026-12-01 rates; verify account/region before spend
+    reasoning_effort_default: null
+    request_extra: {}
+
+  - id: grok-4.7
+    provider: grok
+    role: flagship
+    arm: grok
+    optional: true
+    generation: current
+    size_class: large
+    stages: [A, B, C]
+    knowledge_cutoff: null
+    price_in_per_m: 2
+    price_out_per_m: 6
+    price_verified: false  # documented 2026-12-01 rates; verify account/region before spend
+    reasoning_effort_default: null
+    request_extra: {}
 
 # Never planned (BUILD_BRIEF §1.2):
 excluded:

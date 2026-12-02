@@ -9,6 +9,9 @@ from .base import NormalisedResponse, ToolEvent
 from .openai_adapter import OpenAIAdapter
 
 SEARCH_MODELS = {
+    "gemini": {"gemini-3.8-flash"},
+    "qwen": {"qwen3.7-plus-2026-05-26"},
+    "grok": {"grok-4.7"},
     "deepseek": {"deepseek-v4-pro"},
     "kimi": {"kimi-k3.1-pro", "kimi-k3"},
 }

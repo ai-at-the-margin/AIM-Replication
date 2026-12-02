@@ -4,6 +4,11 @@ Kept current as the design changes (BUILD_BRIEF §0.3, §10). The dashboard's Pi
 
 ## Design
 
+Optional Gemini, Qwen and Grok arms use different native APIs, search backends,
+and explicit output/reasoning controls. They are disabled by default and enter
+expanded analysis only. See [OPTIONAL_PROVIDERS.md](OPTIONAL_PROVIDERS.md) for
+search observability, regional pricing and validation limits.
+
 | Item | Paper | Ours | Why |
 |---|---|---|---|
 | Providers | 16 models from 6 providers; 6 flagships | 12 models from OpenAI and Anthropic; Stage C on 4 | Scope of this replication |

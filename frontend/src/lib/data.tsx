@@ -156,12 +156,15 @@ export async function loadDetail(dataset: string, callId: string): Promise<Any> 
 export function modelOrder(meta: Meta, present?: Set<string>): string[] {
   const roles = ["flagship", "mainstream", "mid", "small", "previous_flagship", "two_back", "consumer_proxy"];
   const out: string[] = [];
-  for (const provider of ["openai", "anthropic"]) {
+  for (const provider of Array.from(new Set(meta.roster.map((m) => m.provider)))) {
     for (const role of roles) {
       for (const m of meta.roster) {
         if (m.provider === provider && m.role === role && (!present || present.has(m.id))) out.push(m.id);
       }
     }
+  }
+  for (const m of meta.roster) {
+    if (!out.includes(m.id) && (!present || present.has(m.id))) out.push(m.id);
   }
   return out;
 }

@@ -1,5 +1,8 @@
 # Runbook
 
+For optional Gemini, Qwen and Grok Stage A/B/C pilots, Windows commands and
+expanded dashboard export, see [OPTIONAL_PROVIDERS.md](OPTIONAL_PROVIDERS.md).
+
 How to run the real experiment, end to end. Every command is idempotent: re-running it skips work that is
 already done.
 
