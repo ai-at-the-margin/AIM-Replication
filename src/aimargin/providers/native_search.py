@@ -11,6 +11,7 @@ from .openai_adapter import OpenAIAdapter
 SEARCH_MODELS = {
     "deepseek": {"deepseek-v4-pro"},
     "kimi": {"kimi-k3.1-pro", "kimi-k3"},
+    "doubao": {"doubao-seed-2-1-turbo-260628"},
 }
 
 
@@ -79,6 +80,17 @@ def normalise_native_search(raw: dict[str, Any], provider: str) -> NormalisedRes
             fetch_count = server.get("tool_fetch") if isinstance(server, dict) else None
             if "server_tool_use" not in usage:
                 search_count = fetch_count = 0
+        else:
+            search_count = None
+    elif provider == "doubao":
+        # Ark reports the billed search count in usage.tool_usage.web_search; the
+        # output items carry the queries but no sources (citations are message annotations).
+        tool_usage = usage.get("tool_usage") if isinstance(usage, dict) else None
+        reported = tool_usage.get("web_search") if isinstance(tool_usage, dict) else None
+        if isinstance(reported, (int, float)):
+            search_count = int(reported)
+        elif isinstance(usage, dict) and usage and complete:
+            search_count = 0 if not events else None
         else:
             search_count = None
     else:

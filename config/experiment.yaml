@@ -37,6 +37,9 @@ optional_arms:
   anthropic_basic_search:
     enabled: false        # Stage C robustness arm with web_search_20250305 (no dynamic filtering)
     reps: 15
+  doubao:
+    enabled: false        # adds ByteDance Doubao (Volcengine Ark) to every stage its models list.
+                          # `aim plan/collect --model <id>` plans a Doubao model even while this is off.
 
 search_tools:
   openai:
@@ -63,6 +66,11 @@ search_tools:
       tool: {type: web_search}
       include: [web_search_call.action.sources]
       max_output_tokens: 8192
+  doubao:
+    default:
+      version: doubao_responses_web_search
+      tool: {type: web_search}    # Ark web search; activate it at console.volcengine.com/common-buy/CC_content_plugin
+      max_output_tokens: 32768    # see request.doubao
 
 request:
   openai:
@@ -76,10 +84,14 @@ request:
     max_tokens: 8192
   kimi:
     max_completion_tokens: 8192
+  doubao:
+    # Ark: answer plus chain of thought. At 8192 (the DeepSeek/Kimi cap) Doubao's default deep thinking used the
+    # whole budget in 12 of 16 A/B pilot calls, leaving no answer; 32768 leaves room for both.
+    max_completion_tokens: 32768
 
 collection:
-  concurrency: {openai: 8, anthropic: 8, deepseek: 2, kimi: 1}
-  requests_per_minute: {openai: 300, anthropic: 200, deepseek: 30, kimi: 10}
+  concurrency: {openai: 8, anthropic: 8, deepseek: 2, kimi: 1, doubao: 4}
+  requests_per_minute: {openai: 300, anthropic: 200, deepseek: 30, kimi: 10, doubao: 120}
   max_attempts: 6
   base_delay_s: 2.0
   max_delay_s: 120.0

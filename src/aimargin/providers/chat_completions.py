@@ -64,6 +64,12 @@ class DeepSeekAdapter(ChatCompletionsAdapter):
     provider = "deepseek"
 
 
+class DoubaoAdapter(ChatCompletionsAdapter):
+    """ByteDance Doubao on Volcengine Ark: OpenAI-compatible Chat Completions (A/B) and Responses search (C)."""
+
+    provider = "doubao"
+
+
 class KimiAdapter(ChatCompletionsAdapter):
     provider = "kimi"
 

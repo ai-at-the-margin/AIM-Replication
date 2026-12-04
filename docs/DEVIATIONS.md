@@ -8,6 +8,7 @@ Kept current as the design changes (BUILD_BRIEF §0.3, §10). The dashboard's Pi
 |---|---|---|---|
 | Providers | 16 models from 6 providers; 6 flagships | 12 models from OpenAI and Anthropic; Stage C on 4 | Scope of this replication |
 | Mandarin arm | Chinese models prompted in Mandarin | Optional, off by default (`optional_arms.mandarin`) | No Chinese providers in scope |
+| Doubao arm | ByteDance among the paper's providers | Optional, off by default (`optional_arms.doubao`): `doubao-seed-2-1-turbo-260628` on Volcengine Ark in A, B and C; expanded cohort only; no Batch API; output cap 32,768 tokens (DeepSeek/Kimi: 8,192), because its default deep thinking exhausted 8,192 before answering | Adds a third Chinese provider next to DeepSeek and Kimi |
 | Prompts | Not published | Our own (`config/prompts/`), frozen via `prompt_version` | Required to run |
 | Repetitions | A: 2,911 calls in total; B: 960 | A: 30 per cell (1,440); B: 15 (720); C: 15 (480) | BUILD_BRIEF §1.1 |
 | Output format | Not stated | JSON block requested at the end; no structured-output modes | Structured modes would suppress refusals |
