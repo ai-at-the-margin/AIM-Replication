@@ -7,6 +7,7 @@ import datetime as dt
 import json
 import sys
 import uuid
+from pathlib import Path
 
 import click
 import pandas as pd
@@ -42,6 +43,64 @@ def main(click_ctx: click.Context, demo: bool, data_dir: str | None) -> None:
 
 
 # ------------------------------------------------------------------ Phase 0
+@main.group()
+def language() -> None:
+    """Prepare and report an isolated English/Mandarin Stage A experiment."""
+
+
+@language.command("prepare")
+@click.option("--model", "models", multiple=True, required=True)
+@click.option("--reps", type=click.IntRange(min=2), default=2, show_default=True)
+@click.option("--seed", type=int, default=20261204, show_default=True)
+@click.option("--output-dir", type=click.Path(path_type=Path), required=True)
+@click.pass_obj
+def language_prepare(obj: dict, models: tuple[str, ...], reps: int, seed: int, output_dir: Path) -> None:
+    """Freeze copied configs, bilingual prompts and shuffled calls. No paid requests."""
+    from .language_experiment import prepare_language
+
+    try:
+        manifest = prepare_language(_ctx(obj).config, models, reps, seed, output_dir)
+    except (ValueError, KeyError) as exc:
+        raise click.ClickException(str(exc)) from exc
+    click.echo(f"Prepared {manifest['planned_calls']} offline Stage A calls; no API calls sent.")
+    click.echo(f"Config: {output_dir.resolve()}; set AIM_CONFIG_DIR to this directory.")
+    click.echo("Use a separate --data-dir, then run plan --stage A --dry-run before collect.")
+
+
+@language.command("report")
+@click.option("--asof", default=None, help="Optional existing factor exposure date; no WRDS fetch.")
+@click.option("--universe", default="acwi_proxy")
+@click.pass_obj
+def language_report(obj: dict, asof: str | None, universe: str) -> None:
+    """Export framing-specific comparisons, failures and within-language stability."""
+    from .analysis.data import load
+    from .analysis.language import language_analysis
+    from .collect.planner import plan_stage
+
+    ctx = _ctx(obj)
+    if ctx.config.experiment.get("experiment_name") != "english-mandarin-stage-a":
+        raise click.ClickException("Select a frozen language config via AIM_CONFIG_DIR first.")
+    specs = plan_stage(ctx.config, "A")
+    data = load(ctx.store, ctx.config, asof, universe, cohort="expanded")
+    ids = set()
+    planned = []
+    for spec in specs:
+        ids.add(spec.call_id)
+        planned.append(spec.as_dict())
+    for field in ("calls", "valid", "holdings", "pexp"):
+        frame = getattr(data, field)
+        setattr(data, field, frame[frame["call_id"].isin(ids)].copy())
+    result = language_analysis(data, planned)
+    result["synthetic"] = ctx.demo
+    result["prompt_version"] = specs[0].prompt_version
+    result["experiment_version"] = specs[0].experiment_version
+    result["order_seed"] = ctx.config.experiment["collection"]["order_seed"]
+    destination = ctx.ws.outputs / "language"
+    write_json(destination / "language_report.json", result)
+    pd.DataFrame(result["by_prompt"]).to_csv(destination / "language_by_prompt.csv", index=False)
+    click.echo(f"Wrote {destination}; descriptive comparisons only, not a significance test.")
+
+
 @main.command()
 @click.option("--providers/--no-providers", default=True)
 @click.option("--wrds/--no-wrds", "check_wrds", default=True)

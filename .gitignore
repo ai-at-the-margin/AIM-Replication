@@ -37,6 +37,10 @@ frontend/.vite/
 # --- Misc -------------------------------------------------------------------
 .DS_Store
 .ipynb_checkpoints/
+
+# Frozen local language experiments and licensed/paid response workspaces
+config/language-pilot*/
+data/language-pilot*/
 *.duckdb
 *.duckdb.wal
 frontend/*.tsbuildinfo

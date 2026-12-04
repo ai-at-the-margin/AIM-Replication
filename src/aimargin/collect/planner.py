@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
+from random import Random
 from typing import Any
 
 from ..prompts import build_prompt, experiment_version, prompt_family, prompt_version
@@ -139,6 +140,9 @@ def plan_stage(config: Config, stage: str, pilot: int | None = None,
                         api_version=api_version if provider == "anthropic" else None,
                         prompt_version=pver, experiment_version=ever, prompt_text=prompt.text, arm=arm["arm"],
                     ))
+    order_seed = config.experiment.get("collection", {}).get("order_seed")
+    if order_seed is not None:
+        Random(int(order_seed)).shuffle(specs)
     return specs
 
 
