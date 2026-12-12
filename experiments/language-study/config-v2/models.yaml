@@ -1,0 +1,86 @@
+providers:
+  openai:
+    api: responses
+    base_url: https://api.openai.com/v1
+    env_key: AIM_OPENAI_API_KEY
+    env_key_fallback: OPENAI_API_KEY
+    search_price_per_1k_calls: 10.0
+    batch_discount: 0.5
+  anthropic:
+    api: messages
+    base_url: https://api.anthropic.com/v1
+    env_key: AIM_ANTHROPIC_API_KEY
+    env_key_fallback: null
+    api_version: '2026-10-21'
+    search_price_per_1k_calls: 10.0
+    batch_discount: 0.5
+  deepseek:
+    api: chat_completions
+    base_url: https://api.deepseek.com
+    env_key: AIM_DEEPSEEK_API_KEY
+    search_price_per_1k_calls: 0.75
+    fetch_price_per_1k_calls: 0.75
+    fetches_per_search_assumed: 1.0
+  kimi:
+    api: chat_completions
+    base_url: https://api.moonshot.ai/v1
+    env_key: AIM_KIMI_API_KEY
+    search_price_per_1k_calls: 5.0
+    searches_per_invocation_assumed: 1.0
+  gemini:
+    api: generate_content
+    base_url: https://generativelanguage.googleapis.com/v1beta
+    env_key: AIM_GEMINI_API_KEY
+    search_price_per_1k_calls: 14.0
+  qwen:
+    api: chat_completions
+    base_url: https://dashscope-intl.aliyuncs.com/compatible-mode/v1
+    env_key: AIM_QWEN_API_KEY
+    search_price_per_1k_calls: 10.0
+  grok:
+    api: responses
+    base_url: https://api.x.ai/v1
+    env_key: AIM_GROK_API_KEY
+    search_price_per_1k_calls: 5.0
+models:
+- id: gpt-6-luna
+  provider: openai
+  role: small
+  generation: current
+  size_class: small
+  stages:
+  - A
+  release_date: null
+  knowledge_cutoff: null
+  price_in_per_m: 0.1
+  price_out_per_m: 0.5
+  price_verified: true
+  reasoning_effort_default: max
+  request_extra:
+    reasoning:
+      effort: max
+    max_output_tokens: 32768
+  optional: false
+- id: deepseek-flash
+  provider: deepseek
+  role: small
+  generation: current
+  size_class: small
+  stages:
+  - A
+  price_in_per_m: 0.3
+  price_out_per_m: 1.2
+  price_verified: true
+  reasoning_effort_default: high
+  request_extra:
+    thinking:
+      type: enabled
+    reasoning_effort: high
+  optional: false
+excluded:
+- id: claude-mythos-*
+  reason: restricted access
+- id: claude-haiku-4-5-20251001
+  reason: retirement window opened 15 Oct 2026
+- id: claude-sonnet-4-5-20250929
+  reason: retires 30 Nov 2026

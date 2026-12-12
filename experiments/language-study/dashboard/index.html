@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="The design and results of the two-model English–Mandarin stock selection study.">
+  <title>Language and stock selection · AI at the Margin</title>
+  <link rel="stylesheet" href="theme.css">
+  <link rel="stylesheet" href="study.css">
+  <script defer src="snapshot.js"></script>
+  <script defer src="dashboard.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand" href="#top"><span class="brand-mark" aria-hidden="true"></span>AI at the Margin</a>
+      <nav aria-label="Study sections"><a href="#design">Design</a><a href="#prompts">Prompts</a><a href="#results">Results</a></nav>
+    </div>
+  </header>
+
+  <main id="top" class="wrap">
+    <section class="hero study-hero" aria-labelledby="title">
+      <div class="hero-info">
+        <p class="eyebrow">English and Mandarin · Stage A</p>
+        <h1 id="title">Language and stock selection</h1>
+        <p>Does switching languages change the companies a model picks more than asking the same question again?</p>
+      </div>
+      <dl class="run-settings">
+        <div><dt>Model configurations</dt><dd id="model-count">—</dd></div>
+        <div><dt>Investment framings</dt><dd>4</dd></div>
+        <div><dt>Web search</dt><dd>Off</dd></div>
+      </dl>
+    </section>
+
+    <section class="metrics" aria-label="Collection totals">
+      <article class="metric"><p>Planned calls</p><strong id="planned-calls">—</strong><span id="planned-per-model"></span></article>
+      <article class="metric"><p>Repeats per condition</p><strong id="repeats">—</strong><span>Per model, language and framing</span></article>
+      <article class="metric"><p>Model responses</p><strong id="responses">—</strong><span id="eligible"></span></article>
+      <article class="metric"><p id="cost-label">Dry-run estimate</p><strong id="cost">—</strong><span id="cost-note">API usage only</span></article>
+    </section>
+
+    <section id="design" class="panel study-panel" aria-labelledby="design-title">
+      <div class="section-head">
+        <div><h2 id="design-title">Design</h2><p id="design-note"></p></div>
+        <span id="run-status" class="pill success" role="status">Loading study</span>
+      </div>
+      <div id="model-cards" class="model-cards"></div>
+      <div class="panel-footer"><span id="prompt-version"></span><a href="../protocol-v2.md">Study protocol</a></div>
+    </section>
+
+    <section id="prompts" class="panel study-panel" aria-labelledby="prompts-title">
+      <div class="section-head"><div><h2 id="prompts-title">L1–L4 investment prompts</h2><p>Planned calls across both models. Open a framing to read the exact prompts and output instructions.</p></div></div>
+      <div class="prompt-layout">
+        <div class="table-scroll"><table class="plan-table prompt-plan">
+          <thead><tr><th scope="col">Framing</th><th scope="col"><span class="key english-key" aria-hidden="true"></span>English</th><th scope="col"><span class="key mandarin-key" aria-hidden="true"></span>Mandarin</th><th scope="col"><span class="sr-only">Prompt details</span></th></tr></thead>
+          <tbody id="prompt-rows"></tbody>
+        </table></div>
+        <aside id="comparison-legend" class="prompt-legend" aria-labelledby="legend-title">
+          <h3 id="legend-title">Reading the comparison</h3>
+          <dl class="comparison-notes">
+            <div><dt>Within each language</dt><dd>Compare repeated answers to the same prompt in English or in Mandarin.</dd></div>
+            <div><dt>Across languages</dt><dd>Compare English and Mandarin answers to the same framing.</dd></div>
+            <div><dt>Issuer overlap</dt><dd>Divide the number of companies shared by two portfolios by the number of distinct companies in both.</dd></div>
+          </dl>
+        </aside>
+      </div>
+    </section>
+
+    <section id="results" class="panel study-panel" aria-labelledby="results-title">
+      <div class="section-head">
+        <div><h2 id="results-title">Results</h2><p id="results-source"></p></div>
+        <label class="result-sample" id="result-sample-control" hidden>Results sample
+          <select id="result-sample">
+            <option value="combined">Include L4 top-up</option>
+            <option value="original">Original 100 attempts</option>
+          </select>
+        </label>
+      </div>
+      <div class="empty" id="empty-results">
+        <div class="empty-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+        <div><h3>Awaiting collection</h3><p>The dashboard will show issuer overlap, selection frequencies and listing markets after the study responses are processed.</p></div>
+      </div>
+      <div id="live-results" hidden>
+        <div id="overlap-finding" class="overlap-finding" hidden>
+          <p id="overlap-finding-text"></p>
+          <a href="#language-overlap">Compare overlap</a>
+        </div>
+
+        <section aria-labelledby="top-picks-title">
+          <h3 id="top-picks-title">Top stock picks across L1–L4</h3>
+          <p class="muted study-note">The five most selected issuers per condition. Percentages show how often each issuer appeared in eligible portfolios. Ties are listed alphabetically.</p>
+          <div class="top-picks-grid" id="top-picks-tables"></div>
+        </section>
+
+        <section id="language-overlap" class="study-result-section" aria-labelledby="language-overlap-title" hidden>
+          <h3 id="language-overlap-title">Same-language vs. English–Mandarin overlap</h3>
+          <p class="muted study-note">Each row holds the model and prompt level fixed. Same-language overlap averages the English–English and Mandarin–Mandarin comparisons.</p>
+          <ul class="overlap-legend" aria-label="Chart legend">
+            <li><span class="overlap-marker same-language-marker" aria-hidden="true"></span>Same language</li>
+            <li><span class="overlap-marker across-language-marker" aria-hidden="true"></span>English vs. Mandarin</li>
+          </ul>
+          <div class="overlap-charts" id="overlap-charts"></div>
+        </section>
+
+        <h3>Issuer overlap</h3>
+        <p class="muted study-note">The gap is the same-language average minus the English–Mandarin overlap. <a href="#comparison-legend">Read the comparison legend</a>.</p>
+        <div class="table-scroll"><table class="result-table study-table">
+          <thead><tr><th scope="col">Model and framing</th><th scope="col">Eligible E / M</th><th scope="col">Within English</th><th scope="col">Within Mandarin</th><th scope="col">Same-language average</th><th scope="col">Across languages</th><th scope="col">Same-language gap</th><th scope="col">95% interval</th><th scope="col">Holm p</th></tr></thead>
+          <tbody id="overlap-results"></tbody>
+        </table></div>
+        <p class="muted study-note" id="inference-note"></p>
+
+        <details class="supplement-panel" id="l4-supplement" hidden>
+          <summary>L4 supplemental run details</summary>
+          <p class="muted study-note" id="l4-supplement-note"></p>
+          <div class="section-filters" role="group" aria-label="L4 supplemental filters">
+            <label>Model <select id="supplement-model-filter"></select></label>
+            <label>Framing <select disabled><option>L4 Fund-manager brief</option></select></label>
+          </div>
+          <div class="table-scroll"><table class="supplement-table">
+            <thead><tr><th scope="col">Model and language</th><th scope="col">Original eligible</th><th scope="col">Original truncated</th><th scope="col">Extra attempts</th><th scope="col">Extra truncated</th><th scope="col">Extra eligible</th><th scope="col">Combined eligible</th></tr></thead>
+            <tbody id="l4-supplement-counts"></tbody>
+          </table></div>
+          <h4>L4 overlap with the added portfolios</h4>
+          <p class="muted study-note">Descriptive comparison using the original portfolios and the new eligible responses.</p>
+          <div class="table-scroll"><table class="supplement-table">
+            <thead><tr><th scope="col">Model</th><th scope="col">Original across languages</th><th scope="col">Combined across languages</th><th scope="col">Original separation</th><th scope="col">Combined separation</th></tr></thead>
+            <tbody id="l4-supplement-overlap"></tbody>
+          </table></div>
+        </details>
+
+        <details class="market-details" open><summary>Listing markets</summary>
+          <p class="muted study-note">Share of eligible picks by selected listing exchange. U.S.-listed ADRs count under the United States. A shared issuer appeared in both languages in the same market.</p>
+          <div class="section-filters" role="group" aria-label="Listing market filters">
+            <fieldset class="market-model-toggle" id="market-model-toggle">
+              <legend>Model</legend>
+            </fieldset>
+            <label>Framing <select id="market-framing-filter"></select></label>
+          </div>
+          <div class="table-scroll"><table class="market-table">
+            <thead><tr><th scope="col">Market</th><th scope="col"><span class="key english-key" aria-hidden="true"></span>English</th><th scope="col"><span class="key mandarin-key" aria-hidden="true"></span>Mandarin</th><th scope="col">Shared issuers</th></tr></thead>
+            <tbody id="market-results"></tbody>
+          </table></div>
+        </details>
+      </div>
+    </section>
+
+    <section id="study-conclusion" class="panel study-panel study-conclusion" aria-labelledby="hypothesis-question" hidden>
+      <h2 id="hypothesis-question">Does switching between English and Mandarin change the stock picks more than asking the same prompt again in the same language?</h2>
+      <p id="conclusion-answer"></p>
+      <p id="conclusion-evidence" class="muted"></p>
+    </section>
+    <footer class="footer"><a href="../README.md">Study runbook</a><span>Local study workspace</span></footer>
+  </main>
+
+  <dialog id="prompt-dialog" aria-labelledby="prompt-title">
+    <div class="section-head"><div><h2 id="prompt-title"></h2><p>Exact text and output instructions</p></div><form method="dialog"><button class="button" autofocus>Close</button></form></div>
+    <div class="prompt-grid">
+      <section><h3 class="english">English</h3><p id="prompt-en" class="prompt-text"></p></section>
+      <section><h3 class="mandarin">Mandarin</h3><p id="prompt-zh" class="prompt-text" lang="zh-Hans"></p></section>
+    </div>
+  </dialog>
+</body>
+</html>

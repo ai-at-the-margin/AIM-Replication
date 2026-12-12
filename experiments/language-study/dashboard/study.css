@@ -1,0 +1,87 @@
+.study-hero h1 { font-size: clamp(2.25rem, 4.5vw, 3.8rem); }
+.study-panel { margin-top: 18px; }
+.model-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 15px; }
+.model-card { background: #f5f8fa; border: 1px solid var(--line); border-radius: 9px; padding: 16px; }
+.model-card h3 { margin-bottom: 5px; }
+.model-card p { font-size: 0.9rem; color: var(--muted); }
+.model-card p + p { margin-top: 5px; }
+.prompt-layout { display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+.prompt-legend { background: #f7fafb; border: 1px solid var(--line); border-radius: 9px; padding: 14px; }
+.prompt-legend .comparison-notes { margin-top: 2px; }
+.prompt-legend .comparison-notes > div:last-child { padding-bottom: 0; }
+.prompt-count { font-variant-numeric: tabular-nums; }
+.study-note { margin: 6px 0 12px; font-size: 0.9rem; }
+.study-conclusion { border-color: #c8e0de; background: #f1f8f7; }
+.study-conclusion h2 { max-width: 58ch; }
+.study-conclusion p { max-width: 85ch; margin-top: 8px; }
+#conclusion-answer { font-weight: 650; }
+.study-result-section { border-top: 1px solid var(--line); margin: 20px 0; padding-top: 16px; }
+.overlap-finding { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 16px; margin-bottom: 18px; padding: 11px 14px; border: 1px solid #c8e0de; border-radius: 8px; background: #f1f8f7; }
+.overlap-finding p { font-weight: 650; }
+.overlap-finding a { font-size: 0.875rem; align-self: center; }
+.top-picks-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.top-picks-table { table-layout: fixed; }
+.top-picks-table caption { padding: 6px 0 8px; text-align: left; font-weight: 700; }
+.top-picks-table thead th { white-space: normal; overflow-wrap: anywhere; }
+.top-picks-table thead th:first-child { width: 21%; }
+.top-picks-table tbody th, .top-picks-table td { vertical-align: top; }
+.top-picks-table td + td { border-left: 1px solid var(--line); }
+.top-picks-list { display: grid; gap: 5px; margin: 0; padding: 0; list-style: none; }
+.top-picks-list li { display: grid; grid-template-columns: minmax(0, 1fr) max-content; gap: 5px; overflow-wrap: anywhere; line-height: 1.27; }
+.top-pick-share { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.overlap-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0 0 11px; padding: 0; list-style: none; }
+.overlap-legend li { display: flex; gap: 8px; align-items: center; font-size: 0.875rem; }
+.overlap-charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.overlap-chart { padding: 13px 15px; border: 1px solid var(--line); border-radius: 8px; background: #f7fafb; }
+.overlap-chart h4 { margin: 0 0 6px; }
+.overlap-plot-row { display: grid; grid-template-columns: 2.7rem minmax(0, 1fr) 4.6rem; gap: 11px; align-items: center; min-height: 29px; font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+.overlap-axis-row { min-height: 22px; color: var(--muted); font-size: 0.78rem; }
+.overlap-axis-row > :last-child, .overlap-gap { text-align: right; }
+.overlap-gap { font-weight: 650; }
+.overlap-scale, .overlap-track { position: relative; height: 20px; }
+.overlap-scale span { position: absolute; transform: translateX(-50%); }
+.overlap-track::before { position: absolute; inset: 9px 0 auto; height: 2px; background: #d3dfe7; content: ''; }
+.overlap-connector { position: absolute; top: 9px; height: 2px; background: #55758b; }
+.overlap-marker { display: inline-block; width: 10px; height: 10px; flex: none; border: 2px solid #21577b; }
+.same-language-marker { border-radius: 50%; background: #21577b; }
+.across-language-marker { transform: rotate(45deg); background: #fff; }
+.overlap-track .overlap-marker { position: absolute; transform: translateX(-50%); }
+.overlap-track .same-language-marker { top: 2px; }
+.overlap-track .across-language-marker { top: 8px; transform: translateX(-50%) rotate(45deg); }
+.study-table { min-width: 1000px; }
+.study-table td { text-align: right; white-space: nowrap; }
+.study-table thead th:not(:first-child) { text-align: right; }
+.condition-label { display: block; font-weight: 400; color: var(--muted); }
+.supplement-panel { border-top: 1px solid var(--line); margin-top: 18px; padding-top: 16px; }
+.supplement-panel > summary { font-size: 1.08rem; }
+.supplement-panel h4 { margin: 14px 0 0; }
+.supplement-table { min-width: 650px; }
+.supplement-table th:not(:first-child), .supplement-table td { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.market-details { border-top: 1px solid var(--line); margin-top: 16px; padding-top: 12px; }
+.section-filters { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 16px; margin-bottom: 12px; }
+.section-filters > label, .result-sample { font-size: 0.875rem; font-weight: 650; }
+.section-filters select, .result-sample select { display: block; font: inherit; margin-top: 3px; max-width: 100%; padding: 5px 7px; border: 1px solid #a8bfcc; border-radius: 6px; color: var(--ink); background: #fff; }
+.section-filters select:disabled { color: var(--muted); background: #f3f6f9; opacity: 1; }
+.market-model-toggle { display: flex; flex-wrap: wrap; gap: 6px 8px; min-width: 0; margin: 0; padding: 0; border: 0; font-size: 0.875rem; }
+.market-model-toggle legend { padding: 0 0 4px; font-weight: 650; }
+.market-model-toggle label { display: inline-flex; align-items: center; gap: 6px; padding: 4px 9px; border: 1px solid var(--line); border-radius: 6px; cursor: pointer; }
+.market-model-toggle label:has(:checked) { border-color: #a8bfcc; background: #eaf2f7; }
+.market-model-toggle input { margin: 0; accent-color: #21577b; }
+.market-table { min-width: 360px; }
+.market-table td { font-variant-numeric: tabular-nums; }
+@media (max-width: 1100px) {
+  .top-picks-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 880px) {
+  .prompt-layout, .overlap-charts { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .model-cards { grid-template-columns: 1fr; }
+  .prompt-plan .key { display: inline-block; margin-right: 4px; }
+  .top-picks-table thead th:first-child { width: 18%; }
+  .top-picks-table th, .top-picks-table td { padding-inline: 5px; }
+  .top-pick-framing { display: none; }
+}
+@media (max-width: 420px) {
+  .topbar-inner { flex-wrap: wrap; row-gap: 4px; padding-block: 7px; }
+}

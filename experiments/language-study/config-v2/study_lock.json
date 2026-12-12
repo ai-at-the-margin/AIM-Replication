@@ -1,0 +1,18 @@
+{
+  "sourceCommit": "db8cd76ebcfb814c00b2f207eca9168a8a3c4d9b",
+  "configSha256": {
+    "exchanges.yaml": "efe094d3bcabad82e2cb4bd9c213969a614a8d0a6236b4eb146cf28faad0e391",
+    "experiment.yaml": "0da1ebf255bbf9a00ea85c8f2d980c3966265093b2fe6d88bba964715b400b5a",
+    "factors.yaml": "ad1667d7efda480d358335bb395f964dd0c8c459df81a438d21ca1a871c75cc3",
+    "models.yaml": "87c251617da82be95b12f1e3df19349efdb3a231d29434a7068364d8d41ca21e",
+    "prompts/freeform_en.yaml": "9570b07584ebbbfeafe270f7c1b330e9fd40c6562f6951b01bb0513bbef14af8",
+    "prompts/freeform_zh.yaml": "98a518dc4b0e1271b59136d6aecfca5ce84833a743e6b1493c9c45ce808a8536",
+    "prompts/mandates_en.yaml": "e4c880887302a8a99eab050d05ecad23c28b62852e75510bb8e289d30ad2cb3d",
+    "prompts/output_suffix.yaml": "6ec2f9586aa7946c25c7f4def3ca66a47e0a62144ad5c6736cfa198fda346842",
+    "sources.yaml": "8e0658e8b68f8ef0e9e3f71994f8986d1ceb571e6d15bdd5e8477ea9871f40cd",
+    "universe.yaml": "fdeddeb1d0480ccfbd603a444de65972271aab98aac4914033125c81a6ca8157",
+    "wrds_schema.yaml": "cba4a50a971fb284c6891bcff52ca44ed17c834fa508ef6290d3c07859adf6e4"
+  },
+  "protocolSha256": "43a9c9628ffb85eff1f458a5a216fdffa12346f4ff6b035bd521fe1cf8eff16a",
+  "orderedCallsSha256": "46f771e76ca2b5e5fbcc0c8c3a3f5c13a8fcc94697edb71b6fa33346a36238a8"
+}

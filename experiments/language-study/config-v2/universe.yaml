@@ -1,0 +1,80 @@
+acwi_proxy:
+  description: Compustat-built MSCI ACWI proxy, used when Datastream has no MSCI ACWI
+    list
+  country_field: loc
+  tpci:
+  - '0'
+  primary_issue_only: true
+  cumulative_mcap_cut: 0.85
+  expected_count:
+  - 2500
+  - 3000
+  countries:
+    developed:
+    - AUS
+    - AUT
+    - BEL
+    - CAN
+    - DNK
+    - FIN
+    - FRA
+    - DEU
+    - HKG
+    - IRL
+    - ISR
+    - ITA
+    - JPN
+    - NLD
+    - NZL
+    - NOR
+    - PRT
+    - SGP
+    - ESP
+    - SWE
+    - CHE
+    - GBR
+    - USA
+    emerging:
+    - BRA
+    - CHL
+    - CHN
+    - COL
+    - CZE
+    - EGY
+    - GRC
+    - HUN
+    - IND
+    - IDN
+    - KOR
+    - KWT
+    - MYS
+    - MEX
+    - PER
+    - PHL
+    - POL
+    - QAT
+    - SAU
+    - ZAF
+    - TWN
+    - THA
+    - TUR
+    - ARE
+us_broad:
+  description: US-exchange common stock and ADRs, market cap >= $300m
+  exchg:
+  - 11
+  - 12
+  - 14
+  tpci:
+  - '0'
+  - F
+  min_mcap_usd: 3.0e8
+  secondary_benchmark: sp1500
+us_exchg_codes:
+- 11
+- 12
+- 14
+- 19
+china_a_exchg_codes:
+- 249
+- 250

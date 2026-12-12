@@ -132,9 +132,12 @@ src/aimargin/
   dashboard/       JSON export + stdlib server
   demo/            synthetic world + simulated provider transport
 frontend/          React dashboard (Vite, Tailwind v4, Motion, Recharts, Aceternity UI)
+experiments/       Optional replication studies with their own frozen designs
 docs/              RUNBOOK, DEVIATIONS, DATA_DICTIONARY, generated PHASE0_VERIFICATION / RESULTS
 tests/             pytest suite, including an AST check of the team coding style
 ```
+
+The [English and Mandarin stock selection study](experiments/language-study/README.md) adds a controlled Stage A language comparison.
 
 ## Conventions
 
